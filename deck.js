@@ -1,5 +1,8 @@
 // PUCKOLO deck — edit freely.
-//
+
+// Shown at the bottom of the main screen. Change it with EVERY push: number up by 1, today's date.
+const VERSION = "v3 · Dec 18, 2026";
+
 // Tokens the app fills in:
 //   {p}   a player (the app rotates fairly so nobody gets picked on)
 //   {p2}  a different player

@@ -10,4 +10,5 @@ Penguins-themed Picolo-style drinking game. Static site, no build step, hosted o
 - Do not rename the repo (that changes the Pages URL and breaks installed home screen apps).
 - Offline: `sw.js` is cache-first with background refresh. If you add a new file the app needs, add it to `FILES` in `sw.js` and bump `CACHE`.
 - No official Penguins/NHL logos.
+- Every push: bump `VERSION` at the top of `deck.js` (number up by 1, today's date). It shows at the bottom of the main screen so Brett can tell which version his phone has. Tell him the new version after pushing. If `index.html` changed, also bump `CACHE` in `sw.js` so the app and deck update together.
 - Run `python tests/playthrough.py` before every push. It must pass.

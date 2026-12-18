@@ -7,9 +7,10 @@ Play-through test for the game. Run from the repo root:
 What it checks:
   1. Deck file: every card has a valid type, trivia has answers, rules have end text,
      and no unknown {tokens}.
-  2. Plays a full Pregame and an Intermission round at phone size with 2 players
+  2. Version: VERSION in deck.js changed since the last push (and CACHE in sw.js, if index.html changed).
+  3. Plays a full Pregame and an Intermission round at phone size with 2 players
      (and a 3-player round), failing on any JS error or a card with an unfilled {token}.
-  3. Offline: the service worker installs, then the app reloads and starts with the network cut.
+  4. Offline: the service worker installs, then the app reloads and starts with the network cut.
 """
 import asyncio, os, re, shutil, socket, subprocess, sys, time
 
@@ -49,6 +50,30 @@ def check_deck():
     counts = {}
     for c in deck: counts[c["type"]] = counts.get(c["type"], 0) + 1
     print(f"  {len(deck)} cards: {counts}")
+
+def check_version():
+    """The version on the main screen has to change with every push."""
+    print("Version check")
+    def grab(src, pat):
+        m = re.search(pat, src); return m.group(1) if m else None
+    def live(name):
+        out = subprocess.run(["git", "show", f"origin/main:{name}"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+        return out.stdout if out.returncode == 0 else None
+    def local(name): return open(os.path.join(ROOT, name), encoding="utf-8").read()
+    ver, cache = r'const VERSION = "([^"]+)"', r'const CACHE = "([^"]+)"'
+    now = grab(local("deck.js"), ver)
+    if not now: return fail("deck.js has no VERSION")
+    print(f"  this version: {now}")
+    files = ["deck.js", "index.html", "sw.js", "manifest.webmanifest"]
+    old = {f: live(f) for f in files}
+    if None in old.values():
+        print("  (can't see origin/main — skipping the comparison)")
+        return
+    changed = [f for f in files if old[f] != local(f)]
+    if changed and grab(old["deck.js"], ver) == now:
+        fail(f"{', '.join(changed)} changed but VERSION in deck.js is still {now!r}. Bump it.")
+    if "index.html" in changed and grab(old["sw.js"], cache) == grab(local("sw.js"), cache):
+        fail("index.html changed but CACHE in sw.js didn't. Bump it.")
 
 def free_port():
     s = socket.socket(); s.bind(("", 0)); p = s.getsockname()[1]; s.close(); return p
@@ -95,6 +120,7 @@ async def browser_tests():
 
             print("Play-through (phone size)")
             await page.goto(f"http://localhost:{port}/")
+            if not (await page.inner_text("#version")).strip(): fail("no version on the main screen")
             for name in ["Brett", "Becca"]:
                 await page.fill("#nameInput", name); await page.click("#addForm button")
             await play(page, "pregame", "Pregame, 2 players")
@@ -120,6 +146,7 @@ async def browser_tests():
 
 if __name__ == "__main__":
     check_deck()
+    check_version()
     asyncio.run(browser_tests())
     print()
     if failures:

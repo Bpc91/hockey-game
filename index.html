@@ -62,6 +62,7 @@
   .live-box li { margin: 6px 0; line-height: 1.35; }
   .live-box button { color: var(--gold); font-weight: 700; font-size: 14px; padding: 0; }
   .fine { color: #5d6166; font-size: 12px; text-align: center; margin-top: auto; }
+  .version { color: #9a9fa5; font-size: 13px; text-align: center; margin-top: 6px; }
 
   /* ── Game ── */
   #game { flex-direction: column; position: fixed; inset: 0; transition: background .25s, color .25s; user-select: none; -webkit-user-select: none; }
@@ -150,6 +151,7 @@
   <div class="hint" id="startHint">Add at least 2 players</div>
 
   <div class="fine">Fan-made game. Not affiliated with the Pittsburgh Penguins or the NHL. Drink responsibly.</div>
+  <div class="version" id="version"></div>
 </section>
 
 <!-- ───────── GAME ───────── -->
@@ -406,6 +408,7 @@
   }
 
   $("startBtn").addEventListener("click", startGame);
+  $("version").textContent = typeof VERSION === "string" ? VERSION : "";  // set at the top of deck.js
   renderSetup();
 
   // ───────── offline support ─────────
