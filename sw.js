@@ -1,6 +1,6 @@
 // Offline support. Serves everything from the phone's cache first (instant, works with no signal),
 // then quietly checks for a newer version in the background. Edits you push show up on the next open.
-const CACHE = "puckolo-v1";
+const CACHE = "puckolo-v2";
 const FILES = [
   "./",
   "./index.html",

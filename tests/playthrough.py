@@ -14,7 +14,7 @@ What it checks:
 import asyncio, os, re, shutil, socket, subprocess, sys, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TOKENS = {"{p}", "{p2}", "{s1}", "{s2}", "{s3}", "{finish}", "{rival}"}
+TOKENS = {"{p}", "{p2}", "{s1}", "{s2}", "{s3}", "{finish}", "{rival}", "{n1}", "{n2}", "{n3}"}
 TYPES = {"luck", "dare", "trivia", "group", "versus", "vote", "rule", "live"}
 failures = []
 
@@ -45,6 +45,7 @@ def check_deck():
         if c.get("type") == "vote" and c.get("min", 0) < 3: fail(f"{where}: vote card should have min: 3")
         for t in re.findall(r"\{[^}]*\}", c.get("text", "") + c.get("end", "") + " ".join(c.get("outcomes", []))):
             if t not in TOKENS: fail(f"{where}: unknown token {t}")
+        if "{n1}" in c.get("text", "") and len(set(c.get("names", []))) < 3: fail(f"{where}: needs at least 3 different names")
     counts = {}
     for c in deck: counts[c["type"]] = counts.get(c["type"], 0) + 1
     print(f"  {len(deck)} cards: {counts}")

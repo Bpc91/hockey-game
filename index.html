@@ -244,7 +244,8 @@
       .replace(/\{p2\}/g, `<b>${esc(who.p2)}</b>`)
       .replace(/\{s([123])\}/g, (_, n) => sips(s["s" + n]))
       .replace(/\{finish\}/g, s.finish)
-      .replace(/\{rival\}/g, who.rival || "");
+      .replace(/\{rival\}/g, who.rival || "")
+      .replace(/\{n([123])\}/g, (_, n) => esc((who.names || [])[n - 1] || ""));
   }
   // capitalize the start of the card and of each sentence (e.g. "Can't do it? Finish your drink.")
   const cap = (html) => html
@@ -258,8 +259,11 @@
     let used = new Set(store.get("used", []));
     const pick = (cards, k) => {
       let fresh = cards.filter((c) => !used.has(c.id));
-      if (fresh.length < k) { cards.forEach((c) => used.delete(c.id)); fresh = cards.slice(); }  // ran out → recycle
-      return shuffle(fresh).slice(0, k);
+      if (fresh.length >= k) return shuffle(fresh).slice(0, k);
+      // ran out → deal the last unseen cards first, then top up from the ones already seen
+      const seen = cards.filter((c) => used.has(c.id));
+      cards.forEach((c) => used.delete(c.id));
+      return [...fresh, ...shuffle(seen).slice(0, k - fresh.length)];
     };
     const byType = (t) => usable.filter((c) => c.type === t);
     // card mix per round, so it isn't all trivia
@@ -267,8 +271,13 @@
       pregame:      { trivia: 10, luck: 8, dare: 3, group: 6, vote: 4, versus: 4, rule: 5 },
       intermission: { trivia: 3, luck: 3, dare: 1, group: 2, vote: 1, versus: 1, rule: 1, live: 3 },
     }[mode];
-    // voting is pointless with 2 players: give those slots to puck luck and faceoffs instead
-    if (n < 3) { MIX.luck += Math.ceil(MIX.vote / 2); MIX.versus += Math.floor(MIX.vote / 2); MIX.vote = 0; }
+    // with 2 players, voting is pointless and a faceoff is always the same matchup:
+    // give those slots to other card types, and deal 1 faceoff per pregame round (none at intermission)
+    if (n < 3) {
+      Object.assign(MIX, mode === "pregame"
+        ? { vote: 0, versus: 1, luck: 10, dare: 6, group: 8 }
+        : { vote: 0, versus: 0, luck: 4, dare: 2 });
+    }
     const take = (t) => pick(byType(t), MIX[t] || 0);
     let chosen;
     if (mode === "pregame") {
@@ -320,7 +329,8 @@
     const usesP2 = /\{p2\}/.test(c.text + (c.end || ""));
     const p = usesP || usesP2 ? pickPlayer() : "";
     const p2 = usesP2 ? pickPlayer(p) : "";
-    const who = { p, p2, rival: RIVALS[rand(RIVALS.length)] };
+    const names = c.names ? shuffle(c.names.slice()).slice(0, 3) : [];  // 3 random names for {n1} {n2} {n3}
+    const who = { p, p2, rival: RIVALS[rand(RIVALS.length)], names };
     const html = cap(fill(c.text, who));
     const card = { type: c.type, html };
     if (c.a) card.answer = esc(c.a);
